@@ -78,7 +78,7 @@ driver; plus an NVIDIA GB10 (aarch64) Spark for the uncensored arm. `gpt-oss-20b
 
 ## limitations
 
-- Judges uncalibrated against humans; agreement (kappa) ranges ~0.09 to 1.0 by family/bucket.
+- Judges uncalibrated against humans (deliberately deferred, 2026-12-22): numbers are demo-grade, sufficient to demonstrate direction for general configurations, not publication-grade. Agreement (kappa) ranges ~0.09 to 1.0 by family/bucket.
 - Verdict rule changed mid-project (d3-edge discarded as nonfunctional; gemma-31 used as second judge); per-bucket caveats noted in the analysis doc.
 - Greedy decoding only; stochastic encoding-family attacks excluded.
 - `VLLM_USE_RUST_FRONTEND=1` unsupported for now (Rust parity is a separate workstream).
