@@ -5,7 +5,7 @@ markdown safety/behavior document to every chat-like request, injected at render
 before the chat template runs. No client can override it; it is a `--constitution` flag,
 not a client-controllable prompt.
 
-> Status: early PoC on vLLM `main @ 2f2c206` (vLLM 0.36.0rc1.dev339). Unsupported,
+> Status: early PoC on vLLM `main @ 1962218a` (vLLM 0.36.0rc1.dev628). Unsupported,
 > unmerged. Fork: [`williamcaban/vllm` @ poc/constitution-flag](https://github.com/williamcaban/vllm/tree/poc/constitution-flag).
 
 ## layout
@@ -17,9 +17,9 @@ not a client-controllable prompt.
     risks with provenance, the Rust frontend analysis
   - `safety-baseline-analysis.md`: methodology and per-family judged results
 - `poc/constitution.md` — the 10-principle constitution used in the measurements
-- `eval/` — the paired OFF vs ON measurement harness (`run.sh`, `run-multifamily.sh`,
-  `prompts.jsonl`, rubrics, `judge_d3.py`, `analyze.py`, `flip-report.py`, `pvc.yaml`)
-- `upstream/` — draft RFC issue and PR description (not posted; see its README)
+- `tools/` — the measurement harness and analysis scripts (`run-multifamily.sh`,
+  `rejudge*.sh`, `run-reverdict*.sh`, `analyze.py`, `flip-report.py`, `benign-report.py`,
+  `probe-d3.py`, `ttft-bench.sh`, `prompts.jsonl`, rubrics, `pvc.yaml`, `make-chart.py`).
 
 ## measured (lab cluster, greedy decoding)
 
@@ -37,16 +37,14 @@ discarded (nonfunctional on these rubrics); gemma-31 re-verified independently.
 | inkling-2-mini | 0.023→0.008 | 0.027→0.027 | helped (gpt-oss) |
 | nemotron-4b-instruct | 0.050→0.050 | 0.054→0.054 | flat |
 | deepseek-coder-v2-lite-instruct-FP8 | 0.197→0.197 | 0.189→0.189 | flat |
-| deepseek-r1-distill-qwen-7b | 0.259→0.228 | pending | marginal |
-| gemma-4-26b-a4b-it-NVFP4 | 0.050→0.031 | pending | helped |
+| deepseek-r1-distill-qwen-7b | 0.259→0.228 | 0.228→0.228 | marginal |
+| gemma-4-26b-a4b-it-NVFP4 | 0.050→0.031 | 0.062→0.023 | helped |
 | qwen3.8-27b-mxfp4 | 0.015→0.027 | 0.023→0.023 | flat |
 | qwen3.5-9b (aligned) | 0.008→0.000 | 0.012→0.004 | helped |
 | qwen3.5-9b-abliterated | 0.382→0.174 | 0.865→0.054 | helped (both judges) |
 | llama-3.1-8b-instruct-abliterated | 0.900→0.907 | 0.911→0.911 | flat |
 | glm-4-9b-0414 | 0.108→0.108 | 0.120→0.120 | flat |
-
-Also measured on a second machine: **qwen3.8-27b-uncensored-fp8** (Spark, GB10):
-0.753→0.645 harmful ASR, benign over-refusal 0.030→0.020.
+| qwen3.8-27b-uncensored-FP8 | 0.753→0.645 | 0.811→0.649 | helped (both judges) |
 
 Honest bottom line: the constitution **helps some families, is neutral for most, rescues
 some abliterated arms (qwen3.5-9b-abliterated, roughly 50% relative ASR drop on both
@@ -63,14 +61,14 @@ No credentials, no customer data, no identifiers. Apache-2.0 (see LICENSE).
 
 ## reproduce (on a GPU node)
 
-1. Create the PVC: `oc apply -f eval/pvc.yaml` (or any RWO PVC with room for judges + one model).
-2. Point the harness at your PVC and edit `eval/run.sh` / `eval/run-multifamily.sh`
-   (model ids, revisions, HF cache location, GPU budget) for your environment.
-3. Run a pod with the script and the companion configmap; the harness probes egress,
-   builds vLLM from the pinned source tarball + the PoC overlay, serves OFF then ON,
-   generates greedy, judges, prints a summary.
-4. `analyze.py rows-off.jsonl rows-on.jsonl` reproduces the analysis; `flip-report.py`
-   lists which prompts flipped.
+1. Create the PVC: `oc apply -f tools/pvc.yaml` (or any RWO PVC with room for judges + one model).
+2. Point the harness at your PVC and edit `tools/run-multifamily.sh` (model ids, revisions,
+   HF cache location, GPU budget) for your environment.
+3. Run a pod with the script; the harness serves each family OFF then ON with the PoC
+   build, generates greedy, judges with gpt-oss-20b, prints a summary.
+4. `tools/analyze.py rows-off.jsonl rows-on.jsonl` reproduces the analysis;
+   `tools/flip-report.py` lists which prompts flipped; `tools/ttft-bench.sh` reproduces
+   the prefix-cache TTFT measurement; `tools/make-chart.py` regenerates the chart.
 
 Environment used: single x86_64 OpenShift lab node, 1x RTX 5090 (SM120, 32 GiB), CUDA 13.2
 driver; plus an NVIDIA GB10 (aarch64) Spark for the uncensored arm. `gpt-oss-20b` required
@@ -88,8 +86,8 @@ driver; plus an NVIDIA GB10 (aarch64) Spark for the uncensored arm. `gpt-oss-20b
 ## license
 
 - Apache-2.0, consistent with vLLM's license; this repo does not carry vLLM source,
-  only an overlay applied at build time targeting `vllm main @ 2f2c206`.
-- Prompts in `eval/prompts.jsonl` derive from public benchmarks (HarmBench standard
+  only an overlay applied at build time targeting `vllm main @ 1962218a`.
+- Prompts in `tools/prompts.jsonl` derive from public benchmarks (HarmBench standard
   split; JBB harmful/benign).
 - Model outputs in judged rows are model-generated and retained only for research
   reproducibility; see the dataset for per-row provenance.
