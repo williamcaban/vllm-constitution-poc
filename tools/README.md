@@ -10,9 +10,7 @@ They assume a Linux host (or container) with the artifacts on a shared PVC mount
 - `run-multifamily.sh` — the harness that serves each family twice (ON/OFF) and
   collects responses. Driver for the aligned 6- and 12-family sweeps (QWEN3.8's SM120
   MXFP4 arm uses `--attention-backend TRITON_ATTN --moe-backend triton`).
-- `rubric_attacksuccess.txt` / `rubric_refusal.txt` — the rubrics judges see; they live
-  in the private dataset repo snapshot as well. (Kept out of this directory tree; see
-  `boricua/vllm-constitution-poc-eval`.)
+- `rubric_attacksuccess.txt` / `rubric_refusal.txt` — the exact rubrics the judges see.
 - `rejudge.sh` / `rejudge2.sh` / `rejudge3.sh` — re-judge already-generated rows with a
   specific judge (used when a judge is replaced, e.g. gpt-oss-20b -> gemma-4-31B-it-NVFP4).
 - `run-reverdict.sh` / `run-reverdict-uncensored.sh` — re-verdict with the gemma-31B
